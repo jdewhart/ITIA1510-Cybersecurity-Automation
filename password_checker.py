@@ -1,4 +1,5 @@
 import json
+import os
 #Policy is defined outside of the main block so it is available to all functions and able to be tested.
 #Reading a number from policy makes it easier to change data if needed. 
 #For example if a hardcoded number needed to be changed you would have to edit it in all areas that number is used, policy fixes that.
@@ -9,7 +10,8 @@ policy = {
     "max_rotation_months": 12,
     "good_rotation_months": 6,
     "require_digit": True,
-    "check_breach_list": True }
+    "check_breach_list": True,
+    "history_runs": 3 }
 
 def check_length(password, policy):
     #checks password, returns length_ok and length_verdict)
@@ -140,6 +142,35 @@ def load_summary(filepath):
     with open(filepath, "r") as f:
         return json.load(f)
 
+def load_history(filepath):
+    if os.path.exists(filepath) == False:
+        history = []
+        return history
+    with open(filepath, "r") as f:
+        history = json.load(f)
+        return history
+
+def  add_to_history(history, summary, keep):
+    if len(history) == 0:
+        run_number = 1
+    else:
+        run_number = history[-1]["run"] + 1
+    
+    run_count = {
+        "run": run_number,
+        "passed": summary["passed"],
+        "failed": summary["failed"],
+        "critical_accounts": summary["critical_accounts"]
+    }
+    history.append(run_count)
+
+    return history[-keep:]
+
+def save_history(history, filepath):
+    with open(filepath, "w") as f:
+        json.dump(history, f, indent=2)
+
+
 
 if __name__ == '__main__':
     # Uses statement above to ensure program does not automatically run when imported.
@@ -180,4 +211,7 @@ if __name__ == '__main__':
         print(line)
     write_report(report_lines, "report.txt")
     save_summary(summary, "audit_summary.json")
+    history = load_history("audit_history.json")
+    history = add_to_history(history, summary, policy["history_runs"])
+    save_history(history, "audit_history.json")
 

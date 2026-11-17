@@ -1,4 +1,4 @@
-from password_checker import(check_length, check_digit, check_username, check_rotation, check_breach, policy, load_credentials, load_breached, write_report, save_summary, load_summary)
+from password_checker import(check_length, check_digit, check_username, check_rotation, check_breach, policy, load_credentials, load_breached, write_report, save_summary, load_summary, load_history, add_to_history, save_history)
 known_breached = load_breached("breached.txt")
 
 # check_length tests
@@ -11,10 +11,10 @@ assert length_ok == True
 print('PASS: check_length correctly identified strong password (length_ok = True)')
 
 # check_digit tests
-assert check_digit('nodigitshere') == False
-print('PASS: check_digit correctly returned False for password with no digits')
-assert check_digit('P@ssw0rd!') == True
-print('PASS: check_digit correctly returned True for password containing a digit')
+assert check_digit('nodigitshere') == "No"
+print('PASS: check_digit correctly returned No for password with no digits')
+assert check_digit('P@ssw0rd!') == "Yes"
+print('PASS: check_digit correctly returned Yes for password containing a digit')
 
 # check_username tests
 assert check_username('jsmith', 'jsmith') == False
@@ -41,7 +41,6 @@ assert policy ["strong_length"] == 15
 print('PASS: policy correctly returned True when strong length == 15')
 assert "require_digit" in policy
 print('PASS: policy correctly returned True when require_digit is in policy')
-print('All tests passed.')
 
 # load_credentials tests
 credentials = load_credentials("credentials.txt")
@@ -85,3 +84,26 @@ with open("audit_summary.json", "r") as f:
 for i in credentials:
     assert i['password'] not in saved_file
 print("PASS: password is not in saved_file")
+
+#load history tests
+history = load_history("does_not_exist")
+assert history == []
+print("PASS: load_history returns empty list for a file that does not exist.")
+
+#add to history tests
+empty_list = add_to_history([], sample, 5)
+assert empty_list[0]["run"] == 1
+print("PASS: add_to_history on an empty list returns one entry, with run: 1.")
+
+# run test
+history = []
+for i in range(3):
+    history = add_to_history(history, sample, 2)
+assert [entry["run"] for entry in history] == [2, 3]
+print("PASS: add_to_history kept only the newest 2 runs")
+
+#save history tests
+save_history(sample, "test_history.json")
+assert load_history("test_history.json") == sample
+print("PASS: save_history and load_history gave back the same history")
+print("All tests passed.")
