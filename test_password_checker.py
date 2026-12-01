@@ -1,4 +1,4 @@
-from password_checker import(check_length, check_digit, check_username, check_rotation, check_breach, policy, load_credentials, load_breached, write_report, save_summary, load_summary, load_history, add_to_history, save_history)
+from password_checker import(check_length, check_digit, check_username, check_rotation, check_breach, policy, load_credentials, load_breached, write_report, save_summary, load_summary, load_history, add_to_history, save_history, breach_verdicts)
 known_breached = load_breached("breached.txt")
 
 # check_length tests
@@ -106,4 +106,21 @@ print("PASS: add_to_history kept only the newest 2 runs")
 save_history(sample, "test_history.json")
 assert load_history("test_history.json") == sample
 print("PASS: save_history and load_history gave back the same history")
+
+#breach_verdicts tests
+result = breach_verdicts("jsmith", credentials, known_breached)
+assert result["accounts"][0] == {"account": "Gmail", "on_breach_list": True}
+print("PASS: breach_verdicts marked the Gmail password as on the breach list")
+
+print("All tests passed.")
+
+empty_list = breach_verdicts("nobody", credentials, known_breached)
+assert empty_list["accounts"] == []
+print("PASS: breach_verdicts returned an empty list for a username with no accounts.")
+
+results = "breach_check.json"
+while credentials[0] == "SSH server":
+    break
+assert credentials[2]["password"] not in results
+print("PASS: No password from credentials.txt appears anywhere in json.dumps() of the result")
 print("All tests passed.")

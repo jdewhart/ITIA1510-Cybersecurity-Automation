@@ -14,35 +14,40 @@ policy = {
     "history_runs": 3 }
 
 def check_length(password, policy):
-    #checks password, returns length_ok and length_verdict)
+    """Checks password length against NIST SP 800-63B thresholds. Takes a password string. 
+    Returns (length_ok: bool, length_verdict: str)."""
     password_length = len(password)
     length_ok = password_length >= policy["strong_length"]
     if password_length < policy["min_length"]:
                 length_verdict = "WEAK -- does not meet minimum length requirements"
-    elif 8 <= password_length <= 11:
+    elif policy["min_length"] <= password_length <= 11:
         length_verdict = "MODERATE -- meets minimum but falls short of NIST recommendations"
-    elif 12 <= password_length <= 14:
+    elif 12 <= password_length <= policy["strong_length"]:
         length_verdict = "GOOD -- acceptable length for most systems"
     else:
         length_verdict = "STRONG -- meets NIST SP 800-63B recommendations"
     return length_ok, length_verdict
 
 def check_digit(password):
-    #check if password has a digit, returns has_digit
+    """checks if every character in password is a digit"""
     has_digit = False
     for char in password:
         if char in '0123456789':
             has_digit = True
+            #returns yes or no.
             return "Yes"
     return "No"
 
 def check_username(password, username):
-    # Returns True when the password and username are different.
+    """Returns True when the password and username are different."""
     not_username = password != username
+    # not_username holds a boolen value.
     return not_username
 
 def check_rotation(rotation_interval, policy):
-    #checks rotation interval, returns rotation_ok, rotation_verdict
+    """checks rotation interval against policy thresholds. 
+    Using policy allows for the number to change without editing this entire function."""
+    # returns rotation_ok, rotation_verdict
     rotation_ok = rotation_interval <= policy["max_rotation_months"]
     if rotation_interval > policy["max_rotation_months"]:
         rotation_verdict = "WARNING — rotation interval exceeds recommended maximum of 12 months"
@@ -53,6 +58,8 @@ def check_rotation(rotation_interval, policy):
     return rotation_ok, rotation_verdict
 
 def audit_password(account, username, password, rotation_interval, known_breached, policy, report_lines):
+    """Calls all above functions along with check_breach to create the password audit report. 
+    Returns a tuple of (passed, failed, critical) counts."""
     length_ok, length_verdict = check_length(password, policy)
     has_digit = check_digit(password)
     not_username = check_username(password, username)
@@ -61,13 +68,16 @@ def audit_password(account, username, password, rotation_interval, known_breache
 
     overall_pass = length_ok and has_digit and not_username and not_breached
 
+    report_lines.append("=" * 40)
+    report_lines.append(" PASSWORD AUDIT REPORT ")
+    report_lines.append("=" * 40)
     report_lines.append('Account:  ' + account)
     report_lines.append('Username: ' + username)
-    report_lines.append('Password length: ' + str(len(password)))
-    report_lines.append('Length score: ' + str(len(password) * 10))
-    report_lines.append('Rotation interval: ' + str(rotation_interval))
+    report_lines.append('Password length: ' + str(len(password)) + ' characters')
+    report_lines.append('Length score: ' + str(len(password) * 10) + ' points')
+    report_lines.append('Rotation interval: ' + str(rotation_interval) + ' months')
     report_lines.append('Rotations (3 yr): ' + str(36 // rotation_interval))
-    report_lines.append('----------------------------------------------')
+    report_lines.append('-' * 40)
     report_lines.append('Length veridct:   ' + length_verdict)
     report_lines.append('Digit found:    ' + str(has_digit))
     report_lines.append('Username match: ' + str(not not_username))
@@ -76,14 +86,15 @@ def audit_password(account, username, password, rotation_interval, known_breache
     else:
         report_lines.append('Breach check: NOT CRITICAL -- password not found in known breach list')
     report_lines.append('Rotation verdict: ' + rotation_verdict)
-    report_lines.append('----------------------------------------------')
+    report_lines.append('-' * 40)
     if overall_pass:
         report_lines.append('OVERALL:  PASS -- see findings above')
     else:
         report_lines.append('OVERALL:  FAIL -- see findings above')
-    print('==============================================')
+    print('=' * 40)
+    #append is used to add onto, instead of writing over it.
 
-    
+
     passed = 0
     failed = 0
     if overall_pass:
@@ -98,16 +109,21 @@ def audit_password(account, username, password, rotation_interval, known_breache
     return passed, failed, critical
 
 def check_breach(password, known_breached):
+    """Creates a boolean value to check if the password is in the known_breached list. 
+    Returns True if not in the list, False if it is."""
     not_breached = password not in known_breached
+    #Not flips the expression while in searches.
     return not_breached
 
 def load_breached(filepath):
     """Read the breached password file. Returns a list of password strings."""
     known_breached = []
+    #with open is used to open the file and automatically close it when done.
     with open(filepath, "r") as f:
         for line in f:
             line = line.strip()
             if line != "":
+                #empty lines are skipped because they are not needed.
                 known_breached.append(line)
     return known_breached
 
@@ -115,6 +131,7 @@ def load_credentials(filepath):
     """Read the credentials file. Returns a list of credentials"""
     credentials = []
     with open(filepath, "r") as f:
+        #opening in read mode does not allow for changes to the original file.
         for line in f:
             line = line.strip()
             if line == "":
@@ -135,14 +152,18 @@ def write_report(report_lines, filepath):
             f.write(line + "\n")
 
 def save_summary(summary, filepath):
+    """Saves summary using json.dump()"""
     with open(filepath, "w") as f:
         json.dump(summary, f, indent=2)
 
 def load_summary(filepath):
+    """Loads summary with json.load()"""
     with open(filepath, "r") as f:
         return json.load(f)
 
 def load_history(filepath):
+    """If file does not exist, history holds an empty list. 
+    Otherwise function loads history with json.load()"""
     if os.path.exists(filepath) == False:
         history = []
         return history
@@ -151,6 +172,8 @@ def load_history(filepath):
         return history
 
 def  add_to_history(history, summary, keep):
+    """Adds a new run to the history list. Keeps only the last amount of runs keeps holds, 
+    returns the updated history list."""
     if len(history) == 0:
         run_number = 1
     else:
@@ -167,10 +190,22 @@ def  add_to_history(history, summary, keep):
     return history[-keep:]
 
 def save_history(history, filepath):
+    """Saves history using json.dump()"""
     with open(filepath, "w") as f:
         json.dump(history, f, indent=2)
 
-
+def breach_verdicts(username, credentials, known_breached):
+    """Determines if an accounts password is on the breach list"""
+    #returns a dictionary with two keys, one key holds a list that does 
+    # not contain a password for safety reasons.
+    account = []
+    for cred in credentials:
+        if cred["username"] == username:
+            account.append({"account": cred["account"], "on_breach_list": not check_breach(cred["password"], known_breached)})
+            #on_breach_list is the opposite of the check breach because that 
+            # function searches for items NOT on the breach list.
+    verdict = {"username": username, "accounts": account}
+    return verdict
 
 if __name__ == '__main__':
     # Uses statement above to ensure program does not automatically run when imported.
@@ -196,17 +231,17 @@ if __name__ == '__main__':
         if critical:
             summary["critical_accounts"].append(cred["account"])
 
-    report_lines.append('==============================================')
+    report_lines.append('=' * 40)
     report_lines.append('             BATCH AUDIT SUMMARY              ')
-    report_lines.append('==============================================')
+    report_lines.append('=' * 40)
     report_lines.append('Credentials audited: ' + str(summary.get("total", 0)))
     report_lines.append('Passed:        ' + str(summary.get("passed", 0)))
     report_lines.append('Failed:        ' + str(summary.get("failed", 0)))
-    report_lines.append('---------------------------------------------')
+    report_lines.append('-' * 40)
     report_lines.append('Failed accounts: ' + str(summary.get("failed_accounts", 0)))
     report_lines.append('Critical flags: ' + str(summary.get("critical", 0)))
     report_lines.append('Critical accounts: ' + str(summary.get("critical_accounts", 0)))
-    report_lines.append('==============================================')
+    report_lines.append('=' * 40)
     for line in report_lines:
         print(line)
     write_report(report_lines, "report.txt")
@@ -214,4 +249,8 @@ if __name__ == '__main__':
     history = load_history("audit_history.json")
     history = add_to_history(history, summary, policy["history_runs"])
     save_history(history, "audit_history.json")
-
+    verdict = breach_verdicts("jsmith", credentials, known_breached)
+    print(json.dumps(verdict, indent=2))
+    with open("breach_check.json", "a") as f:
+        json.dump(verdict, f, indent=2)
+    
