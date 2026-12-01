@@ -8,7 +8,7 @@ Length score: 110 points
 Rotation interval: 12 months
 Rotations (3 yr): 3
 ----------------------------------------
-Length veridct:   MODERATE -- meets minimum but falls short of NIST recommendations
+Length verdict:   MODERATE -- meets minimum but falls short of NIST recommendations
 Digit found:    Yes
 Username match: False
 Breach check: CRITICAL -- password found in known breach list
@@ -25,7 +25,7 @@ Length score: 60 points
 Rotation interval: 24 months
 Rotations (3 yr): 1
 ----------------------------------------
-Length veridct:   WEAK -- does not meet minimum length requirements
+Length verdict:   WEAK -- does not meet minimum length requirements
 Digit found:    No
 Username match: True
 Breach check: NOT CRITICAL -- password not found in known breach list
@@ -42,7 +42,7 @@ Length score: 180 points
 Rotation interval: 3 months
 Rotations (3 yr): 12
 ----------------------------------------
-Length veridct:   STRONG -- meets NIST SP 800-63B recommendations
+Length verdict:   STRONG -- meets NIST SP 800-63B recommendations
 Digit found:    Yes
 Username match: False
 Breach check: NOT CRITICAL -- password not found in known breach list
@@ -59,7 +59,7 @@ Length score: 110 points
 Rotation interval: 6 months
 Rotations (3 yr): 6
 ----------------------------------------
-Length veridct:   MODERATE -- meets minimum but falls short of NIST recommendations
+Length verdict:   MODERATE -- meets minimum but falls short of NIST recommendations
 Digit found:    Yes
 Username match: False
 Breach check: NOT CRITICAL -- password not found in known breach list
@@ -76,7 +76,7 @@ Length score: 220 points
 Rotation interval: 6 months
 Rotations (3 yr): 6
 ----------------------------------------
-Length veridct:   STRONG -- meets NIST SP 800-63B recommendations
+Length verdict:   STRONG -- meets NIST SP 800-63B recommendations
 Digit found:    Yes
 Username match: False
 Breach check: NOT CRITICAL -- password not found in known breach list

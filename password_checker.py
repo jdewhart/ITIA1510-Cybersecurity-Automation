@@ -78,7 +78,7 @@ def audit_password(account, username, password, rotation_interval, known_breache
     report_lines.append('Rotation interval: ' + str(rotation_interval) + ' months')
     report_lines.append('Rotations (3 yr): ' + str(36 // rotation_interval))
     report_lines.append('-' * 40)
-    report_lines.append('Length veridct:   ' + length_verdict)
+    report_lines.append('Length verdict:   ' + length_verdict)
     report_lines.append('Digit found:    ' + str(has_digit))
     report_lines.append('Username match: ' + str(not not_username))
     if not_breached == False:
@@ -207,6 +207,38 @@ def breach_verdicts(username, credentials, known_breached):
     verdict = {"username": username, "accounts": account}
     return verdict
 
+def length_verdicts(username, credentials, known_breached):
+    accounts = []
+    for cred in credentials:
+        if cred["username"] == username:
+            long_enough, length_verdict = check_length(cred["password"], policy)
+            accounts.append({"account": cred["account"], "long_enough": long_enough})
+    verdict = {"username": username, "accounts": accounts}
+    return verdict
+
+def rotation_verdicts(username, credentials, known_breached):
+    accounts = []
+    for cred in credentials:
+        if cred["username"] == username:
+            rotation_ok, rotation_verdict = check_rotation(cred["rotation_interval"], policy)
+            accounts.append({"account": cred["account"], "rotation_months": cred["rotation_interval"], "rotation_ok": rotation_ok})
+    verdict = {"username": username, "accounts": accounts}
+    return verdict
+
+CHECK_NAMES = ["check_breach", "check_length", "check_rotation"]
+
+def run_check(name, username, credentials, known_breached):
+    if name == "check_breach":
+        result = breach_verdicts(username, credentials, known_breached)
+    elif name == "check_length":
+        result = length_verdicts(username, credentials, known_breached)
+    elif name == "check_rotation":
+        result = rotation_verdicts(username, credentials, known_breached)
+    else:
+        result = {"error": "unknown check"}
+    return result
+
+
 if __name__ == '__main__':
     # Uses statement above to ensure program does not automatically run when imported.
     # Batch processing
@@ -251,6 +283,11 @@ if __name__ == '__main__':
     save_history(history, "audit_history.json")
     verdict = breach_verdicts("jsmith", credentials, known_breached)
     print(json.dumps(verdict, indent=2))
-    with open("breach_check.json", "a") as f:
+    with open("breach_check.json", "w") as f:
         json.dump(verdict, f, indent=2)
-    
+
+    all_checks = {}
+    for name in CHECK_NAMES:
+        all_checks["check"] = run_check(name, "jsmith", credentials, known_breached)
+    with open("all_checks.json", "w") as f:
+        json.dump(all_checks, f, indent=2)

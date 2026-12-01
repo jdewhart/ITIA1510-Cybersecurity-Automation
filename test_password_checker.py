@@ -1,4 +1,6 @@
-from password_checker import(check_length, check_digit, check_username, check_rotation, check_breach, policy, load_credentials, load_breached, write_report, save_summary, load_summary, load_history, add_to_history, save_history, breach_verdicts)
+from password_checker import(check_length, check_digit, check_username, check_rotation, check_breach, policy, load_credentials, load_breached, 
+                             write_report, save_summary, load_summary, load_history, add_to_history, save_history, breach_verdicts,
+                             length_verdicts, rotation_verdicts, CHECK_NAMES, run_check)
 known_breached = load_breached("breached.txt")
 
 # check_length tests
@@ -123,4 +125,26 @@ while credentials[0] == "SSH server":
     break
 assert credentials[2]["password"] not in results
 print("PASS: No password from credentials.txt appears anywhere in json.dumps() of the result")
+
+#length_verdict tests
+lenverdict = length_verdicts("jsmith", credentials, known_breached)
+assert lenverdict["accounts"][2] == {"account": "VPN", "long_enough": True}
+print("PASS: length_verdicts returned the correct verdict for the third account")
+
+#rotation_verdict tests
+roverdict = rotation_verdicts("jsmith", credentials, known_breached)
+assert roverdict["accounts"][1] == {"account": "SSH Server", "rotation_months": 24, "rotation_ok": False}
+print("PASS: rotation_verdicts returned the correct verdict for the SSH Server account")
+
+#run_check tests
+assert run_check("check_breach", "jsmith", credentials, known_breached) == breach_verdicts("jsmith", credentials, known_breached)
+print("PASS: run_check and breach_verdicts returned the same result")
+assert run_check("reset_password", "jsmith", credentials, known_breached) == {"error": "unknown check"}
+print("PASS: run_check refused a name that is not one of its checks")
+
+
+
+
+
+
 print("All tests passed.")
