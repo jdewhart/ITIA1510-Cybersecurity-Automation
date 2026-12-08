@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import datetime, timezone
 #Policy is defined outside of the main block so it is available to all functions and able to be tested.
 #Reading a number from policy makes it easier to change data if needed. 
 #For example if a hardcoded number needed to be changed you would have to edit it in all areas that number is used, policy fixes that.
@@ -12,6 +13,8 @@ policy = {
     "require_digit": True,
     "check_breach_list": True,
     "history_runs": 3 }
+
+AUDIT_LOG = "audit_log.jsonl"
 
 def check_length(password, policy):
     """Checks password length against NIST SP 800-63B thresholds. Takes a password string. 
@@ -208,6 +211,7 @@ def breach_verdicts(username, credentials, known_breached):
     return verdict
 
 def length_verdicts(username, credentials, known_breached):
+    """Checks length and returns a dictionary of results"""
     accounts = []
     for cred in credentials:
         if cred["username"] == username:
@@ -217,6 +221,7 @@ def length_verdicts(username, credentials, known_breached):
     return verdict
 
 def rotation_verdicts(username, credentials, known_breached):
+    """Checks rotation length and returns a dictionary of results"""
     accounts = []
     for cred in credentials:
         if cred["username"] == username:
@@ -224,10 +229,14 @@ def rotation_verdicts(username, credentials, known_breached):
             accounts.append({"account": cred["account"], "rotation_months": cred["rotation_interval"], "rotation_ok": rotation_ok})
     verdict = {"username": username, "accounts": accounts}
     return verdict
+#rotation_verdicts takes known_breached as an argument to match the other functions, but does not use it. It is not needed for this function.
 
 CHECK_NAMES = ["check_breach", "check_length", "check_rotation"]
+#CHECK_NAMES must be spelled exactly as in the conditions of run_check() or incorrect results will be provided.
 
 def run_check(name, username, credentials, known_breached):
+    """Uses all three verdict functions above depending on the name provided and returns the result. 
+    If the name is not one of the three checks, returns an error message."""
     if name == "check_breach":
         result = breach_verdicts(username, credentials, known_breached)
     elif name == "check_length":
@@ -235,9 +244,33 @@ def run_check(name, username, credentials, known_breached):
     elif name == "check_rotation":
         result = rotation_verdicts(username, credentials, known_breached)
     else:
+        # else is used to catch any other name that is not one of the three checks.
         result = {"error": "unknown check"}
+
+    log_check(name, username, result, AUDIT_LOG)
     return result
 
+def log_check(name, username, result, log_path):
+    """Logs the result of a check to a JSONL file with a timestamp."""
+    log_entry = {
+        "time": datetime.now(timezone.utc).isoformat(),
+        "check": name,
+        "username": username,
+        "result": result
+    }
+    with open(log_path, "a") as f:
+        f.write(json.dumps(log_entry) + "\n")
+
+def read_audit_log(log_path):
+
+    entries = []
+    with open(log_path, "r") as f:
+        for line in f:
+            line = line.strip()
+            if line == "":
+                continue
+            entries.append(json.loads(line))
+    return entries
 
 if __name__ == '__main__':
     # Uses statement above to ensure program does not automatically run when imported.
@@ -291,3 +324,7 @@ if __name__ == '__main__':
         all_checks["check"] = run_check(name, "jsmith", credentials, known_breached)
     with open("all_checks.json", "w") as f:
         json.dump(all_checks, f, indent=2)
+
+    entries = read_audit_log(AUDIT_LOG)
+    print("audit_log.jsonl holds", len(entries), "entries.")
+

@@ -1,8 +1,12 @@
+import os
+import password_checker
+import json
+
 from password_checker import(check_length, check_digit, check_username, check_rotation, check_breach, policy, load_credentials, load_breached, 
                              write_report, save_summary, load_summary, load_history, add_to_history, save_history, breach_verdicts,
-                             length_verdicts, rotation_verdicts, CHECK_NAMES, run_check)
+                             length_verdicts, rotation_verdicts, CHECK_NAMES, run_check, read_audit_log, log_check)
 known_breached = load_breached("breached.txt")
-
+password_checker.AUDIT_LOG = "test_audit_log.jsonl"
 # check_length tests
 length_ok, verdict = check_length('Pwd1', policy)
 assert length_ok == False
@@ -141,9 +145,29 @@ assert run_check("check_breach", "jsmith", credentials, known_breached) == breac
 print("PASS: run_check and breach_verdicts returned the same result")
 assert run_check("reset_password", "jsmith", credentials, known_breached) == {"error": "unknown check"}
 print("PASS: run_check refused a name that is not one of its checks")
+entries = read_audit_log("test_audit_log.jsonl")
+assert entries[-1]["check"] == "reset_password"
+print("PASS: run_check logged the refused check")
 
+if os.path.exists("test_audit_log.jsonl"):
+    os.remove("test_audit_log.jsonl")
+#log_check tests
+log_check("check_breach", "jsmith", breach_verdicts("jsmith", credentials, known_breached), "test_audit_log.jsonl")
+assert set(entries[-1].keys()) == {
+    "time",
+    "check",
+    "username",
+    "result"
+}
+print("PASS: An entry written by log_check() has exactly the keys check, result, time and username.")
 
+log_text = json.dumps(entries)
+for cred in credentials:
+    if cred["account"] == "SSH Server":
+        continue
 
+    assert cred["password"] not in log_text
+print("PASS: No password from credentials.txt, except the SSH Server password, appears in the log.")
 
 
 
