@@ -272,6 +272,30 @@ def read_audit_log(log_path):
             entries.append(json.loads(line))
     return entries
 
+def is_valid_account_name(name):
+    if len(name) > 30:
+        return False
+    for char in name:
+        if not (char.isalnum() or char == " " or char == "-"):
+            return False
+
+    return True
+
+def find_planted_lines(filepath):
+    """Finds lines in a file that contain the word 'planted' and returns them as a list."""
+    planted_lines = []
+    line_count = 0
+    with open(filepath, "r") as f:
+        for line in f:
+            line_count += 1
+            line = line.strip()
+            if line == "":
+                continue
+            account = line.split(",")[0]
+            if is_valid_account_name(account) == False:
+                planted_lines.append({"line": line_count, "account": account})
+    return planted_lines
+            
 if __name__ == '__main__':
     # Uses statement above to ensure program does not automatically run when imported.
     # Batch processing
@@ -327,4 +351,8 @@ if __name__ == '__main__':
 
     entries = read_audit_log(AUDIT_LOG)
     print("audit_log.jsonl holds", len(entries), "entries.")
+
+    suspicious = {"credentials": find_planted_lines("credentials.txt"), "attack_credentials": find_planted_lines("attack_credentials.txt")}
+    with open("suspicious_lines.json", "w") as f:
+        json.dump(suspicious, f, indent=2)
 
