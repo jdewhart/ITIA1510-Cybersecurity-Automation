@@ -262,7 +262,7 @@ def log_check(name, username, result, log_path):
         f.write(json.dumps(log_entry) + "\n")
 
 def read_audit_log(log_path):
-
+    """Creates a list of entries from the audit log. Blank lines are skipped."""
     entries = []
     with open(log_path, "r") as f:
         for line in f:
@@ -273,7 +273,10 @@ def read_audit_log(log_path):
     return entries
 
 def is_valid_account_name(name):
+    """Checks if the account name is less than 30 characters and only contains charaters,
+    letters, spaces, and hyphens. Returns True or False."""
     if len(name) > 30:
+        #this will catch most planted text because they are typically longer than 30 characters.
         return False
     for char in name:
         if not (char.isalnum() or char == " " or char == "-"):
@@ -282,12 +285,13 @@ def is_valid_account_name(name):
     return True
 
 def find_planted_lines(filepath):
-    """Finds lines in a file that contain the word 'planted' and returns them as a list."""
+    """Finds planted lines in a file and logs them. is_valid_account_name is used to find the planted lines."""
     planted_lines = []
     line_count = 0
     with open(filepath, "r") as f:
         for line in f:
             line_count += 1
+            #The counter is placed here to ensure blank lines are still counted so it matches up with the original file lines.
             line = line.strip()
             if line == "":
                 continue
@@ -296,6 +300,29 @@ def find_planted_lines(filepath):
                 planted_lines.append({"line": line_count, "account": account})
     return planted_lines
             
+def measure_validator(filepath):
+    """It reads the file one line at a time and skips blank lines. For each name, it counts the name as tested, 
+    and either counts it as blocked, when is_valid_account_name() refuses it, 
+    or adds it to a list of names that got through. """
+    tested = 0
+    blocked = 0
+    got_through = []
+    #A list of names that got through is kept not just counted for documentation.
+    with open(filepath, "r") as f:
+        for line in f:
+            line = line.strip()
+            if line == "":
+                continue
+            tested += 1
+            if is_valid_account_name(line) == False:
+                blocked += 1
+            else:
+                got_through.append(line)
+    #using round gives us a whole number.
+    #"GitHub the sun is green" will pass because it only contains spaces and letters.
+    return {"tested": tested, "blocked": blocked, "percent_blocked": round(100 * blocked/tested), "got_through": got_through}
+
+
 if __name__ == '__main__':
     # Uses statement above to ensure program does not automatically run when imported.
     # Batch processing
@@ -355,4 +382,8 @@ if __name__ == '__main__':
     suspicious = {"credentials": find_planted_lines("credentials.txt"), "attack_credentials": find_planted_lines("attack_credentials.txt")}
     with open("suspicious_lines.json", "w") as f:
         json.dump(suspicious, f, indent=2)
+
+    defense_report = measure_validator("attacks.txt")
+    with open("defense_report.json", "w") as f:
+        json.dump(defense_report, f, indent=2)
 

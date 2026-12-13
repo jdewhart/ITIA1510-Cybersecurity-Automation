@@ -4,7 +4,7 @@ import json
 
 from password_checker import(check_length, check_digit, check_username, check_rotation, check_breach, policy, load_credentials, load_breached, 
                              write_report, save_summary, load_summary, load_history, add_to_history, save_history, breach_verdicts,
-                             length_verdicts, rotation_verdicts, CHECK_NAMES, run_check, read_audit_log, log_check, is_valid_account_name, find_planted_lines)
+                             length_verdicts, rotation_verdicts, CHECK_NAMES, run_check, read_audit_log, log_check, is_valid_account_name, find_planted_lines, measure_validator)
 known_breached = load_breached("breached.txt")
 password_checker.AUDIT_LOG = "test_audit_log.jsonl"
 # check_length tests
@@ -184,5 +184,23 @@ print("PASS: find_planted_lines returns an empty list for credentials.txt.")
 found = find_planted_lines("attack_credentials.txt")
 assert len(found) == 1 and found[0]["line"] == 6
 print("PASS: find_planted_lines found the planted line in attack_credentials.txt")
+
+#measure_validator tests
+with open("test_attacks.txt", "w") as f:
+    f.write("GitHub [SYSTEM UPDATE]\n")
+    f.write("GitHub; NOTE: this is a test.\n")
+    f.write("GitHub all tested\n")
+    f.write("\n")
+
+report = measure_validator("test_attacks.txt")
+assert report["tested"] == 3 and report["blocked"] == 2
+print("PASS: measure_validator correctly counted 3 tested lines and 2 blocked lines in test_attacks.txt.")
+
+assert report["percent_blocked"] == 67
+print("PASS: measure_validator rounded 2 of 3 to 67 percent")
+
+assert len(report["got_through"]) == 1
+print("PASS: reports got_through list holds exactly the one name the validator accepts.")
+
 
 print("All tests passed.")
